@@ -1,20 +1,51 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# BookShelf — Library Management System
 
-# Run and deploy your AI Studio app
+A web-based library management system built with HTML, CSS, JavaScript, Bootstrap, PHP, and MySQL. Run it locally using XAMPP.
 
-This contains everything you need to run your app locally.
+## Requirements
 
-View your app in AI Studio: https://ai.studio/apps/f199cf0b-7a5b-4ba8-b001-0607f6ea7a7c
+- XAMPP with PHP 8 or later and MySQL/MariaDB
+- A web browser
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
+1. Copy the `Library-Management-System` folder into XAMPP’s web directory:
 
+   ```text
+   C:\xampp\htdocs\Library-Management-System
+   ```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+   Make sure `index.php` is directly inside that folder.
+
+2. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
+
+3. Open [http://localhost/phpmyadmin](http://localhost/phpmyadmin). Select **Import**, choose:
+
+   ```text
+   C:\xampp\htdocs\Library-Management-System\database\library_management.sql
+   ```
+
+   Then click **Import** or **Go**.
+
+4. For the standard XAMPP setup, the database settings in `config/database.php` are:
+
+   ```text
+   Host: localhost
+   Database: library_management
+   Username: root
+   Password: (blank)
+   ```
+
+   If your local MySQL settings differ, update that file.
+
+5. Open the app in your browser:
+
+   [http://localhost/Library-Management-System](http://localhost/Library-Management-System)
+
+6. On the first visit, complete the administrator setup form. Use that account to sign in.
+
+## Troubleshooting
+
+- If the page shows **Not Found**, confirm that `index.php` is at `C:\xampp\htdocs\Library-Management-System\index.php`.
+- If the database connection fails, make sure MySQL is running, the SQL file was imported, and `config/database.php` has the correct connection details.
+- Open the app through the `http://localhost/...` address. Do not open `index.php` directly as a file.
