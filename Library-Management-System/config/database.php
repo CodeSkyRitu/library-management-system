@@ -13,11 +13,19 @@
 
 declare(strict_types=1);
 
-define('DB_HOST', 'localhost');
-define('DB_PORT', '3306');
-define('DB_NAME', 'library_management');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+function bookshelf_env(string $name, string $default): string
+{
+    $value = getenv($name);
+    return $value === false ? $default : $value;
+}
+
+// Vercel values are configured in Project Settings > Environment Variables.
+// Local XAMPP defaults remain available when these variables are not set.
+define('DB_HOST', bookshelf_env('DB_HOST', 'localhost'));
+define('DB_PORT', bookshelf_env('DB_PORT', '3306'));
+define('DB_NAME', bookshelf_env('DB_NAME', 'library_management'));
+define('DB_USER', bookshelf_env('DB_USER', 'root'));
+define('DB_PASS', bookshelf_env('DB_PASS', ''));
 define('DB_CHARSET', 'utf8mb4');
 
 /**

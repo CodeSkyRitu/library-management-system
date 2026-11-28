@@ -291,3 +291,13 @@ VALUES
   (7, 'BK-2026-0011', 'good', 'available', 'Demo copy 1'),
   (8, 'BK-2026-0012', 'good', 'available', 'Demo copy 1'),
   (8, 'BK-2026-0013', 'good', 'available', 'Demo copy 2');
+
+
+-- Shared session storage for stateless Vercel container instances.
+CREATE TABLE IF NOT EXISTS `app_sessions` (
+  `session_id` VARCHAR(128) NOT NULL,
+  `session_data` MEDIUMBLOB NOT NULL,
+  `last_activity` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`session_id`),
+  KEY `idx_app_sessions_last_activity` (`last_activity`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
