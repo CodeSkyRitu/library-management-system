@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 final class DatabaseSessionHandler implements SessionHandlerInterface
 {
+    private ?string $lockedSessionId = null;
+
     public function __construct(private PDO $pdo)
     {
         // This is idempotent and also upgrades databases imported before this
@@ -27,11 +29,13 @@ final class DatabaseSessionHandler implements SessionHandlerInterface
 
     public function close(): bool
     {
-        return true;
+        return $this->releaseSessionLock();
     }
 
     public function read(string $id): string|false
     {
+        $this->acquireSessionLock($id);
+
         $statement = $this->pdo->prepare(
             'SELECT session_data FROM app_sessions WHERE session_id = :id LIMIT 1'
         );
@@ -43,6 +47,8 @@ final class DatabaseSessionHandler implements SessionHandlerInterface
 
     public function write(string $id, string $data): bool
     {
+        $this->acquireSessionLock($id);
+
         $statement = $this->pdo->prepare(
             'INSERT INTO app_sessions (session_id, session_data, last_activity)
              VALUES (:id, :data, :last_activity)
@@ -59,6 +65,8 @@ final class DatabaseSessionHandler implements SessionHandlerInterface
 
     public function destroy(string $id): bool
     {
+        $this->acquireSessionLock($id);
+
         $statement = $this->pdo->prepare(
             'DELETE FROM app_sessions WHERE session_id = :id'
         );
@@ -75,5 +83,46 @@ final class DatabaseSessionHandler implements SessionHandlerInterface
         $statement->execute(['cutoff' => $cutoff]);
 
         return $statement->rowCount();
+    }
+
+    /**
+     * Lock one session for its full PHP read-modify-write request lifecycle.
+     */
+    private function acquireSessionLock(string $id): void
+    {
+        if ($this->lockedSessionId === $id) {
+            return;
+        }
+
+        $this->releaseSessionLock();
+        $statement = $this->pdo->prepare('SELECT GET_LOCK(:lock_name, 10)');
+        $statement->execute(['lock_name' => $this->lockName($id)]);
+
+        if ((int) $statement->fetchColumn() !== 1) {
+            throw new RuntimeException('Could not acquire the database session lock.');
+        }
+
+        $this->lockedSessionId = $id;
+    }
+
+    private function releaseSessionLock(): bool
+    {
+        if ($this->lockedSessionId === null) {
+            return true;
+        }
+
+        $id = $this->lockedSessionId;
+        $this->lockedSessionId = null;
+
+        $statement = $this->pdo->prepare('SELECT RELEASE_LOCK(:lock_name)');
+        $statement->execute(['lock_name' => $this->lockName($id)]);
+
+        return (int) $statement->fetchColumn() === 1;
+    }
+
+    private function lockName(string $id): string
+    {
+        // MySQL named locks allow at most 64 characters.
+        return 'bookshelf_session_' . substr(hash('sha256', $id), 0, 40);
     }
 }
