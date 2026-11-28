@@ -80,6 +80,8 @@ erDiagram
         tinyint renewal_count
         enum status
         varchar notes
+        datetime created_at
+        datetime updated_at
     }
     RESERVATIONS {
         int id PK
@@ -91,6 +93,7 @@ erDiagram
         datetime ready_at
         datetime expires_at
         datetime fulfilled_at
+        varchar notes
     }
     FINES {
         int id PK
@@ -101,6 +104,7 @@ erDiagram
         datetime assessed_at
         datetime paid_at
         int handled_by FK
+        varchar notes
     }
     LIBRARY_SETTINGS {
         tinyint id PK
@@ -111,6 +115,7 @@ erDiagram
         decimal fine_per_day
         tinyint reservation_hold_days
         int updated_by FK
+        datetime updated_at
     }
     AUDIT_LOGS {
         bigint id PK

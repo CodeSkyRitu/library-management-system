@@ -10,7 +10,7 @@ This guide installs BookShelf on Windows with XAMPP. After XAMPP is installed, t
 ## 2. Place the application
 
 1. Copy the `Library-Management-System` folder into XAMPP's `htdocs` directory.
-2. Confirm the application path is `C:\\xampp\\htdocs\\Library-Management-System` and that `index.php`, `setup.php`, `config/`, `includes/`, `assets/`, and `database/` are directly inside it.
+2. Confirm the application path is `C:\xampp\htdocs\\Library-Management-System` and that `index.php`, `setup.php`, `config/`, `includes/`, `assets/`, and `database/` are directly inside it.
 3. Keep `Library-Management-Documentation` separate from the application folder.
 
 ## 3. Start XAMPP services
@@ -21,7 +21,7 @@ Open the XAMPP Control Panel and start **Apache** and **MySQL**.
 
 1. Open `http://localhost/phpmyadmin`.
 2. Select **Import**.
-3. Choose `C:\\xampp\\htdocs\\Library-Management-System\\database\\library_management.sql`.
+3. Choose `C:\xampp\htdocs\\Library-Management-System\\database\\library_management.sql`.
 4. Keep the format set to **SQL** and import the file.
 5. Confirm that the `library_management` database contains these 10 tables: `roles`, `users`, `categories`, `books`, `book_copies`, `loans`, `reservations`, `fines`, `library_settings`, and `audit_logs`.
 
@@ -42,5 +42,5 @@ Visit `http://localhost/Library-Management-System`. On first run, create the lib
 | Apache does not start | Its configured port is already in use. | Resolve the conflict in XAMPP or change Apache's port, then use the matching port in the browser URL. |
 | MySQL does not start | MySQL's configured port is already in use. | Resolve the conflict or set the matching port in `config/database.php`. |
 | Database connection page appears | MySQL is stopped, the schema was not imported, or the local settings do not match. | Start MySQL, confirm `library_management` appears in phpMyAdmin, and check `config/database.php`. |
-| 404 page appears | The folder is misplaced or nested more than once. | Confirm `index.php` is directly at `C:\\xampp\\htdocs\\Library-Management-System\\index.php`. |
+| 404 page appears | The folder is misplaced or nested more than once. | Confirm `index.php` is directly at `C:\xampp\htdocs\\Library-Management-System\\index.php`. |
 | PHP source appears in the browser | The file was opened directly from disk. | Open BookShelf through Apache at an `http://localhost` address. |
