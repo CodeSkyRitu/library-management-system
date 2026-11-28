@@ -1,6 +1,0 @@
-{
-  "name": "BookShelf",
-  "description": "BookShelf Library Management System (HTML, CSS, JavaScript, Bootstrap, PHP, and MySQL for XAMPP) with separate course documentation.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
