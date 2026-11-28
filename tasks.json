@@ -1,0 +1,67 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start BookShelf PHP Server (VS Code)",
+      "type": "shell",
+      "isBackground": true,
+      "windows": {
+        "command": "if (Get-Command php -ErrorAction SilentlyContinue) { php -S 127.0.0.1:8000 -t '${workspaceFolder}\\Library-Management-System' } elseif (Test-Path 'C:\\xampp\\php\\php.exe') { & 'C:\\xampp\\php\\php.exe' -S 127.0.0.1:8000 -t '${workspaceFolder}\\Library-Management-System' } else { Write-Error 'PHP not found in PATH or C:\\xampp\\php\\php.exe. Please install XAMPP.' }"
+      },
+      "osx": {
+        "command": "if command -v php >/dev/null 2>&1; then php -S 127.0.0.1:8000 -t '${workspaceFolder}/Library-Management-System'; elif [ -x /Applications/XAMPP/xamppfiles/bin/php ]; then /Applications/XAMPP/xamppfiles/bin/php -S 127.0.0.1:8000 -t '${workspaceFolder}/Library-Management-System'; else echo 'PHP not found.'; exit 1; fi"
+      },
+      "linux": {
+        "command": "if command -v php >/dev/null 2>&1; then php -S 127.0.0.1:8000 -t '${workspaceFolder}/Library-Management-System'; elif [ -x /opt/lampp/bin/php ]; then /opt/lampp/bin/php -S 127.0.0.1:8000 -t '${workspaceFolder}/Library-Management-System'; else echo 'PHP not found.'; exit 1; fi"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Import MySQL Database (XAMPP)",
+      "type": "shell",
+      "windows": {
+        "command": "if (Get-Command mysql -ErrorAction SilentlyContinue) { Get-Content -Raw 'Library-Management-System\\database\\library_management.sql' | mysql -u root } elseif (Test-Path 'C:\\xampp\\mysql\\bin\\mysql.exe') { Get-Content -Raw 'Library-Management-System\\database\\library_management.sql' | & 'C:\\xampp\\mysql\\bin\\mysql.exe' -u root } else { Write-Error 'MySQL CLI not found. Start MySQL in XAMPP and import via phpMyAdmin.' }"
+      },
+      "osx": {
+        "command": "if command -v mysql >/dev/null 2>&1; then mysql -u root < Library-Management-System/database/library_management.sql; elif [ -x /Applications/XAMPP/xamppfiles/bin/mysql ]; then /Applications/XAMPP/xamppfiles/bin/mysql -u root < Library-Management-System/database/library_management.sql; else echo 'MySQL CLI not found.'; exit 1; fi"
+      },
+      "linux": {
+        "command": "if command -v mysql >/dev/null 2>&1; then mysql -u root < Library-Management-System/database/library_management.sql; elif [ -x /opt/lampp/bin/mysql ]; then /opt/lampp/bin/mysql -u root < Library-Management-System/database/library_management.sql; else echo 'MySQL CLI not found.'; exit 1; fi"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Open BookShelf in Browser (VS Code Server)",
+      "type": "shell",
+      "windows": {
+        "command": "Start-Process 'http://127.0.0.1:8000'"
+      },
+      "osx": {
+        "command": "open 'http://127.0.0.1:8000'"
+      },
+      "linux": {
+        "command": "xdg-open 'http://127.0.0.1:8000'"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Check PHP Syntax (All Files)",
+      "type": "shell",
+      "windows": {
+        "command": "$phpBin = if (Get-Command php -ErrorAction SilentlyContinue) { 'php' } else { 'C:\\xampp\\php\\php.exe' }; Get-ChildItem -Path 'Library-Management-System' -Recurse -Filter *.php | ForEach-Object { & $phpBin -l $_.FullName }"
+      },
+      "osx": {
+        "command": "find Library-Management-System -name '*.php' -exec php -l {} +"
+      },
+      "linux": {
+        "command": "find Library-Management-System -name '*.php' -exec php -l {} +"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

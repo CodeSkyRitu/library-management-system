@@ -1,0 +1,13 @@
+{
+  "files.associations": {
+    "*.php": "php"
+  },
+  "emmet.includeLanguages": {
+    "php": "html"
+  },
+  "php.suggest.basic": true,
+  "search.exclude": {
+    "**/assets/vendor/**": true,
+    "**/node_modules/**": true
+  }
+}

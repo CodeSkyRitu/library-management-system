@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run BookShelf (PHP Built-in Server)",
+      "type": "php",
+      "request": "launch",
+      "runtimeArgs": [
+        "-S",
+        "127.0.0.1:8000",
+        "-t",
+        "${workspaceFolder}/Library-Management-System"
+      ],
+      "port": 9003,
+      "serverReadyAction": {
+        "pattern": "Development Server \\(http://127\\.0\\.0\\.1:8000\\) started",
+        "uriFormat": "http://127.0.0.1:8000",
+        "action": "openExternally"
+      }
+    }
+  ]
+}
