@@ -31,6 +31,61 @@ define('DB_CHARSET', 'utf8mb4');
 /**
  * Import database/library_management.sql if the target database does not exist yet.
  */
+/**
+ * Create a short-lived CSRF token for the first-run Vercel database bootstrap.
+ * This path runs before the MySQL database (and its session table) exists.
+ */
+function issue_database_init_token(): string
+{
+    $expiresAt = time() + 600;
+    $token = $expiresAt . '.' . bin2hex(random_bytes(32));
+
+    // The __Host- prefix requires HTTPS, Path=/, and no Domain attribute.
+    setcookie('__Host-bookshelf_db_init', $token, [
+        'expires'  => $expiresAt,
+        'path'     => '/',
+        'secure'   => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+
+    return $token;
+}
+
+/**
+ * Validate the token against the host-only cookie and its ten-minute expiry.
+ */
+function valid_database_init_token(string $submitted, string $cookieToken): bool
+{
+    if ($submitted === '' || $cookieToken === '' || !hash_equals($cookieToken, $submitted)) {
+        return false;
+    }
+
+    $parts = explode('.', $cookieToken, 2);
+    if (count($parts) !== 2 || !ctype_digit($parts[0])) {
+        return false;
+    }
+
+    $expiresAt = (int) $parts[0];
+    return $expiresAt >= time()
+        && $expiresAt <= time() + 600
+        && preg_match('/^[a-f0-9]{64}$/', $parts[1]) === 1;
+}
+
+/**
+ * Clear the bootstrap cookie after the schema has been initialized.
+ */
+function clear_database_init_token(): void
+{
+    setcookie('__Host-bookshelf_db_init', '', [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'secure'   => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+}
+
 function initialize_database_from_sql(): ?string
 {
     $sqlPath = dirname(__DIR__) . '/database/library_management.sql';
@@ -104,15 +159,31 @@ function get_db_connection(): PDO
     } catch (PDOException $e) {
         $errorCode = (int) ($e->errorInfo[1] ?? $e->getCode());
 
-        // If MySQL is reachable but database 'library_management' is not imported yet, offer safe one-click setup
+        // If MySQL is reachable but the database is not imported yet, offer safe one-click setup.
         if ($errorCode === 1049) {
+            $isVercel = getenv('VERCEL') === '1';
+            $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+            $isInitPost = $requestMethod === 'POST' && ($_POST['action'] ?? '') === 'init_database';
             $initError = null;
-            if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'init_database') {
+
+            if ($isInitPost) {
                 $submitted = (string) ($_POST['csrf_token'] ?? '');
-                $expected  = (string) ($_SESSION['csrf_token'] ?? '');
-                if ($submitted !== '' && $expected !== '' && hash_equals($expected, $submitted)) {
+                if ($isVercel) {
+                    // The database-backed session handler cannot start until this database exists.
+                    // A host-only, short-lived double-submit cookie protects this bootstrap POST.
+                    $expected = (string) ($_COOKIE['__Host-bookshelf_db_init'] ?? '');
+                    $validToken = valid_database_init_token($submitted, $expected);
+                } else {
+                    $expected = (string) ($_SESSION['csrf_token'] ?? '');
+                    $validToken = $submitted !== '' && $expected !== '' && hash_equals($expected, $submitted);
+                }
+
+                if ($validToken) {
                     $initError = initialize_database_from_sql();
                     if ($initError === null) {
+                        if ($isVercel) {
+                            clear_database_init_token();
+                        }
                         header('Location: ' . (function_exists('url') ? url('setup.php') : 'setup.php'));
                         exit;
                     }
@@ -121,10 +192,19 @@ function get_db_connection(): PDO
                 }
             }
 
-            if (empty($_SESSION['csrf_token'])) {
-                $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            if ($isVercel) {
+                // Rotate the token when rendering the form so failed attempts cannot be replayed.
+                $token = issue_database_init_token();
+                $manualImportText = 'Or import <code>database/library_management.sql</code> using your hosted MySQL provider’s database tools and refresh this page.';
+            } else {
+                if (empty($_SESSION['csrf_token'])) {
+                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                }
+                $token = (string) $_SESSION['csrf_token'];
+                $manualImportText = 'Or import <code>database/library_management.sql</code> manually in <code>http://localhost/phpmyadmin</code> and refresh this page.';
             }
-            $token = htmlspecialchars((string) $_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
+
+            $token = htmlspecialchars($token, ENT_QUOTES, 'UTF-8');
             $errBanner = $initError !== null
                 ? '<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;">'
                   . htmlspecialchars($initError, ENT_QUOTES, 'UTF-8') . '</div>'
@@ -146,7 +226,7 @@ function get_db_connection(): PDO
                 . '<form method="post"><input type="hidden" name="action" value="init_database">'
                 . '<input type="hidden" name="csrf_token" value="' . $token . '">'
                 . '<button type="submit">Import database/library_management.sql Now</button></form>'
-                . '<p style="margin-top:1.25rem;font-size:0.9rem;color:#64748b;">Or import <code>database/library_management.sql</code> manually in <code>http://localhost/phpmyadmin</code> and refresh this page.</p>'
+                . '<p style="margin-top:1.25rem;font-size:0.9rem;color:#64748b;">' . $manualImportText . '</p>'
                 . '</div></body></html>'
             );
         }
