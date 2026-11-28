@@ -25,7 +25,11 @@ if ($docRoot !== false && $appRoot !== false) {
 $basePath = rtrim($basePath, '/');
 define('BASE_URL', $basePath);
 
-// Configure secure session cookies before starting session
+require_once __DIR__ . '/database.php';
+
+// Configure secure session cookies before starting session. Vercel containers
+// are ephemeral, so store sessions in the shared MySQL database there. XAMPP
+// continues to use PHP's local file-based session handler.
 if (session_status() === PHP_SESSION_NONE) {
     $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     session_set_cookie_params([
@@ -35,10 +39,14 @@ if (session_status() === PHP_SESSION_NONE) {
         'secure'   => $isHttps,
         'samesite' => 'Lax',
     ]);
+
+    if (getenv('VERCEL') === '1') {
+        require_once __DIR__ . '/DatabaseSessionHandler.php';
+        session_set_save_handler(new DatabaseSessionHandler(get_db_connection()), true);
+    }
+
     session_start();
 }
-
-require_once __DIR__ . '/database.php';
 
 /**
  * Build an application URL relative to BASE_URL.
