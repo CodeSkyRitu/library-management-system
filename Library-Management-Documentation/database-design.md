@@ -151,21 +151,21 @@ Represents each individual physical copy of a book.
 - **Condition**: `good`, `fair`, `damaged`.
 
 ### `loans`
-Tracks borrowing transactions against individual physical copies (`copy_id`).
+Tracks borrowing transactions against individual physical copies (`copy_id`), including creation and update timestamps.
 - **Foreign keys**: `copy_id -> book_copies.id`, `user_id -> users.id`, `issued_by -> users.id`, `returned_to -> users.id`.
 - **Indexes**: `idx_loans_user_status`, `idx_loans_copy_status`, `idx_loans_due_date`.
 
 ### `reservations`
-Tracks member requests for books with zero available copies.
+Tracks member requests for books with zero available copies. Optional reservation notes are stored in `notes`.
 - **Statuses**: `pending` (waiting), `ready` (copy assigned and held via `copy_id`), `fulfilled` (checked out), `cancelled`, `expired`.
 
 ### `fines`
-Tracks overdue fines assessed when overdue loans are returned.
+Tracks overdue fines assessed when overdue loans are returned. The optional `notes` field records assessment or payment details.
 - **Unique constraint**: `uq_fines_loan` ensures at most one fine record per loan.
 - **Statuses**: `unpaid`, `paid`, `waived`.
 
 ### `library_settings`
-Single-row (`id = 1`) configuration table storing `library_name`, `loan_days`, `max_loans_per_member`, `max_renewals`, `fine_per_day`, and `reservation_hold_days`.
+Single-row (`id = 1`) configuration table storing `library_name`, `loan_days`, `max_loans_per_member`, `max_renewals`, `fine_per_day`, `reservation_hold_days`, `updated_by`, and `updated_at`.
 
 ### `audit_logs`
 Records chronological administrative, staff, and member events (`action`, `target_type`, `target_id`, `details`, `ip_address`, `created_at`).
