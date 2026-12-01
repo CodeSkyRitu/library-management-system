@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 define('APP_NAME', 'BookShelf');
 
-// Automatically detect base URL relative to web root (works in C:\xampp\htdocs\Library-Management-System)
+// Automatically detect base URL relative to the web root.
 $docRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
 $appRoot = realpath(dirname(__DIR__));
 $basePath = '';
@@ -27,11 +27,10 @@ define('BASE_URL', $basePath);
 
 require_once __DIR__ . '/database.php';
 
-// Configure secure session cookies before starting session. Vercel containers
-// are ephemeral, so store sessions in the shared MySQL database there. XAMPP
-// continues to use PHP's local file-based session handler.
+// Store sessions in MySQL on ephemeral/container deployments when enabled.
 if (session_status() === PHP_SESSION_NONE) {
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => BASE_URL !== '' ? BASE_URL . '/' : '/',
@@ -40,7 +39,7 @@ if (session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax',
     ]);
 
-    if (getenv('VERCEL') === '1') {
+    if (getenv('VERCEL') === '1' || getenv('DB_SESSIONS') === '1') {
         require_once __DIR__ . '/DatabaseSessionHandler.php';
         session_set_save_handler(new DatabaseSessionHandler(get_db_connection()), true);
     }
