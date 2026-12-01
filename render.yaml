@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: bookshelf-library
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Library-Management-System/Dockerfile
+    dockerContext: ./Library-Management-System
+    healthCheckPath: /
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: library_management
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: DB_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: DB_SESSIONS
+        value: "1"
