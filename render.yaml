@@ -18,6 +18,6 @@ services:
       - key: DB_PASS
         sync: false
       - key: DB_SSL_CA
-        value: /etc/ssl/certs/ca-certificates.crt
+        value: /etc/ssl/cert.pem
       - key: DB_SESSIONS
         value: "1"
