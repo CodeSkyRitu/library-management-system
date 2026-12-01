@@ -2,13 +2,8 @@
 /**
  * Database Configuration for BookShelf Library Management System
  *
- * Standard XAMPP local defaults:
- *   Host:     localhost
- *   Database: library_management
- *   Username: root
- *   Password: (empty string)
- *
- * Update these constants if your local MySQL setup uses a custom port or password.
+ * Standard XAMPP local defaults remain available when environment variables
+ * are not set. For hosted MySQL-compatible databases, configure DB_* values.
  */
 
 declare(strict_types=1);
@@ -19,14 +14,32 @@ function bookshelf_env(string $name, string $default): string
     return $value === false ? $default : $value;
 }
 
-// Vercel values are configured in Project Settings > Environment Variables.
-// Local XAMPP defaults remain available when these variables are not set.
 define('DB_HOST', bookshelf_env('DB_HOST', 'localhost'));
 define('DB_PORT', bookshelf_env('DB_PORT', '3306'));
 define('DB_NAME', bookshelf_env('DB_NAME', 'library_management'));
 define('DB_USER', bookshelf_env('DB_USER', 'root'));
 define('DB_PASS', bookshelf_env('DB_PASS', ''));
 define('DB_CHARSET', 'utf8mb4');
+
+/**
+ * Shared PDO options, including optional CA verification for hosted MySQL.
+ */
+function bookshelf_pdo_options(): array
+{
+    $options = [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    ];
+
+    $sslCa = bookshelf_env('DB_SSL_CA', '');
+    if ($sslCa !== '' && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+        $options[constant('PDO::MYSQL_ATTR_SSL_CA')] = $sslCa;
+    }
+    if ($sslCa !== '' && defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+        $options[constant('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')] = true;
+    }
+
+    return $options;
+}
 
 /**
  * Import database/library_management.sql if the target database does not exist yet.
@@ -45,20 +58,17 @@ function initialize_database_from_sql(): ?string
 
     try {
         $serverDsn = sprintf('mysql:host=%s;port=%s;charset=%s', DB_HOST, DB_PORT, DB_CHARSET);
-        $serverPdo = new PDO($serverDsn, DB_USER, DB_PASS, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        ]);
+        $serverPdo = new PDO($serverDsn, DB_USER, DB_PASS, bookshelf_pdo_options());
 
-        // Remove single-line SQL comments and execute statements cleanly
-        $lines = preg_split('/\R/', $rawSql) ?: [];
+        $lines = preg_split('/\\R/', $rawSql) ?: [];
         $cleanLines = [];
         foreach ($lines as $line) {
-            if (preg_match('/^\s*--/', $line)) {
+            if (preg_match('/^\\s*--/', $line)) {
                 continue;
             }
             $cleanLines[] = $line;
         }
-        $statements = preg_split('/;\s*(?:\r?\n|$)/', implode("\n", $cleanLines)) ?: [];
+        $statements = preg_split('/;\\s*(?:\\r?\\n|$)/', implode("\\n", $cleanLines)) ?: [];
 
         foreach ($statements as $stmt) {
             $trimmed = trim($stmt);
@@ -69,7 +79,7 @@ function initialize_database_from_sql(): ?string
         return null;
     } catch (PDOException $e) {
         error_log('BookShelf database initialization error: ' . $e->getMessage());
-        return 'Could not initialize the database. Confirm MySQL is running and credentials in config/database.php are correct.';
+        return 'Could not initialize the database. Confirm the database server is reachable and DB_* environment variables are correct.';
     }
 }
 
@@ -92,11 +102,9 @@ function get_db_connection(): PDO
         DB_CHARSET
     );
 
-    $options = [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
-    ];
+    $options = bookshelf_pdo_options();
+    $options[PDO::ATTR_DEFAULT_FETCH_MODE] = PDO::FETCH_ASSOC;
+    $options[PDO::ATTR_EMULATE_PREPARES] = false;
 
     try {
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
@@ -104,7 +112,6 @@ function get_db_connection(): PDO
     } catch (PDOException $e) {
         $errorCode = (int) ($e->errorInfo[1] ?? $e->getCode());
 
-        // If MySQL is reachable but database 'library_management' is not imported yet, offer safe one-click setup
         if ($errorCode === 1049) {
             $initError = null;
             if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'init_database') {
@@ -146,7 +153,7 @@ function get_db_connection(): PDO
                 . '<form method="post"><input type="hidden" name="action" value="init_database">'
                 . '<input type="hidden" name="csrf_token" value="' . $token . '">'
                 . '<button type="submit">Import database/library_management.sql Now</button></form>'
-                . '<p style="margin-top:1.25rem;font-size:0.9rem;color:#64748b;">Or import <code>database/library_management.sql</code> manually in <code>http://localhost/phpmyadmin</code> and refresh this page.</p>'
+                . '<p style="margin-top:1.25rem;font-size:0.9rem;color:#64748b;">Or import <code>database/library_management.sql</code> manually using your database provider and refresh this page.</p>'
                 . '</div></body></html>'
             );
         }
@@ -161,10 +168,7 @@ function get_db_connection(): PDO
             . 'h1{font-size:1.25rem;margin-top:0;color:#b91c1c;}p,li{line-height:1.6;color:#334155;}'
             . 'code{background:#f1f5f9;padding:0.15rem 0.4rem;border-radius:4px;font-size:0.9em;}</style></head><body>'
             . '<div class="box"><h1>Unable to Connect to the Library Database</h1>'
-            . '<p>BookShelf could not connect to the MySQL server. Please verify that:</p>'
-            . '<ul><li>MySQL is running in the XAMPP Control Panel.</li>'
-            . '<li>The database <code>library_management</code> has been imported via phpMyAdmin.</li>'
-            . '<li>Connection settings in <code>config/database.php</code> match your local MySQL server.</li></ul>'
+            . '<p>BookShelf could not connect to the MySQL server. Please verify that the database server is running, the schema is imported, and DB_* environment variables are correct.</p>'
             . '</div></body></html>'
         );
     }
